@@ -267,7 +267,7 @@
   .fb-btn.active[data-fb="Pass"], .fb-btn.active[data-fb="P"]{ background:rgba(79,209,168,.18); border-color:var(--ok); color:var(--ok); }
   .fb-btn.active[data-fb="Failed"]{ background:rgba(232,99,107,.18); border-color:var(--danger); color:var(--danger); }
   .fb-btn.active[data-fb="Pending"]{ background:rgba(232,163,61,.18); border-color:var(--amber); color:var(--amber); }
-  .fb-btn.active[data-fb="Dropped out"]{ background:rgba(163,116,232,.2); border-color:var(--phase2); color:var(--phase2); }
+  .fb-btn.active[data-fb="Drop Out"]{ background:rgba(163,116,232,.2); border-color:var(--phase2); color:var(--phase2); }
 
   .day-tabs{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:2px; }
   .day-tab{ position:relative; background:var(--panel-2); border:1px solid var(--line); color:var(--text); font-family:'Space Grotesk',sans-serif;
@@ -357,6 +357,15 @@
   .hb-row small{ display:block; color:var(--muted); font-weight:600; font-size:11.5px; margin-top:2px; }
   #hb-modal{ position:fixed; inset:0; z-index:10000; background:rgba(0,0,0,.65); display:none; align-items:center; justify-content:center; padding:16px; }
   #hb-modal.open{ display:flex; }
+  #tr-modal, #dr-modal{ position:fixed; inset:0; z-index:10000; background:rgba(0,0,0,.65); display:none; align-items:center; justify-content:center; padding:16px; }
+  #tr-modal.open, #dr-modal.open{ display:flex; }
+  #dr-modal .tm-box{ max-width:760px; text-align:left; }
+  .an-tchip:hover{ border-color:var(--amber); }
+  .tr-stat{ display:flex; justify-content:space-between; align-items:center; padding:9px 12px; margin-top:8px; background:var(--panel-2); border:1px solid var(--line); border-radius:10px; font-size:13px; font-weight:700; text-align:left; }
+  .tr-stat b{ font-size:15px; }
+  .tr-stat small{ color:var(--muted); font-weight:700; margin-left:6px; }
+  .tm-search-res .hb-row{ cursor:pointer; }
+  .tm-search-res .hb-row:hover{ border-color:var(--amber); }
   /* ===== Welcome screen (shown after you type a user name and press Sign in) ===== */
   #welcome{ position:fixed; inset:0; z-index:10100; display:none; align-items:center; justify-content:center; padding:20px; overflow:auto;
     background:linear-gradient(135deg,#000000 0%,#061a3d 48%,#0b4a94 100%); opacity:0; transition:opacity .45s ease; }
@@ -536,6 +545,7 @@
     <button class="tab-btn" data-tab="quality" id="quality-tab-btn" style="display:none">✅ Quality</button>
     <button class="tab-btn" data-tab="teams" id="teams-tab-btn" style="display:none">👥 Teams</button>
     <button class="tab-btn" data-tab="attendance" id="attendance-tab-btn" style="display:none">📅 Attendance</button>
+    <button class="tab-btn" data-tab="reports" id="reports-tab-btn" style="display:none">📑 Daily Report</button>
     <button class="tab-btn" data-tab="users" id="users-tab-btn" style="display:none">👤 Users</button>
     <button class="tab-btn" data-tab="analytics" id="analytics-tab-btn" style="display:none">📈 New Hire Analytics</button>
     <button class="tab-btn" data-tab="admin" id="admin-tab-btn" style="display:none">🛠 Admin</button>
@@ -790,10 +800,11 @@
         <select id="att-f-sheet"><option value="">All shifts</option></select>
         <button class="btn secondary" id="att-reload-btn">Reload</button>
         <button class="btn secondary" id="att-batches-btn">🗂 Batches (0)</button>
+        <button class="btn secondary" id="att-today-btn">🔔 Absent today / Drop Out 24h</button>
       </div>
       <p style="font-size:12.5px;color:var(--muted);margin:0">
         Day 1 = the join date. A check-in on day 1 / 2 / 3 = <b>T1 / T2 / T3</b>, later days = <b>TP</b>; <b>0</b> = missed.
-        Absent (0) on 2 days or more inside the first 4 days = Dropped out (with the note "Absent 2 Days"). Tap any cell to set it by hand.
+        Absent (0) on 2 days or more inside the first 4 days = Drop Out (with the note "Absent 2 Days"). Tap any cell to set it by hand.
       </p>
       <div id="att-admin-msg"></div>
     </div>
@@ -837,7 +848,7 @@
         <button class="btn secondary" id="an-reset-btn">Reset</button>
       </div>
       <p class="usr-hint" style="margin:0">
-        Hires are grouped by their <b>Join Date</b>. <b>Failed</b> / <b>Dropped out</b> / <b>Production</b> = the State in the shift tab
+        Hires are grouped by their <b>Join Date</b>. <b>Failed</b> / <b>Drop Out</b> / <b>Production</b> = the State in the shift tab
         (Production = <b>P</b>, passed the buffer batch). <b>Pass</b> = passed the trainers and still in the buffer batch; <b>Pending</b> = no result yet.
         The percent is out of the hires of that row. A week starts on Saturday.
       </p>
@@ -855,7 +866,7 @@
       <div class="dash-section-title">By period &amp; shift <span class="count-note" id="an-rows-note"></span></div>
       <div class="dash-table-wrap an-scroll" style="max-height:520px">
         <table class="an-table" style="min-width:760px">
-          <thead><tr><th>Period</th><th>Shift</th><th>Hires</th><th>Failed</th><th>Dropped out</th><th>Production</th><th>Pass</th><th>Pending</th></tr></thead>
+          <thead><tr><th>Period</th><th>Shift</th><th>Hires</th><th>Failed</th><th>Drop Out</th><th>Production</th><th>Pass</th><th>Pending</th></tr></thead>
           <tbody id="an-rows"></tbody>
         </table>
       </div>
@@ -867,7 +878,28 @@
     </div>
   </div>
 
+  <!-- ===================== DAILY REPORT (every supervisor, his own shifts) ===================== -->
+  <div id="tab-reports" style="display:none">
+    <div class="panel">
+      <h2>Daily Report</h2>
+      <div class="dash-filters">
+        <button class="btn secondary" id="rp-reload">Reload</button>
+        <button class="btn secondary" id="rp-copy">📋 Copy report</button>
+      </div>
+      <p class="usr-hint" style="margin:0">
+        For your shifts: trainees <b>not checked in today</b>, trainees who became <b>Drop Out in the last 24 hours</b>
+        (counted from the moment this version was installed), and <b>batches that finished</b> (everybody has a result) in the last 14 days.
+      </p>
+      <div id="rp-msg"></div>
+    </div>
+    <div id="rp-holder"><div class="empty">Loading…</div></div>
+  </div>
+
   <div id="tab-teams" style="display:none">
+    <div class="panel" style="padding:14px 16px">
+      <input id="tm-search" placeholder="🔍 Search any trainee: name, National ID or PC (every batch and shift)" autocomplete="off">
+      <div id="tm-search-res" class="tm-search-res"></div>
+    </div>
     <div id="teams-holder"><div class="empty">Loading…</div></div>
     <div id="teams-msg"></div>
   </div>
@@ -895,7 +927,7 @@
       <h2>Attendance &amp; shift tabs</h2>
       <p style="font-size:12.5px;color:var(--muted);margin:0 0 12px">
         Attendance is computed inside the dashboard (see the Attendance tab), there is no Attend sheet.
-        <b>Check dropouts</b> re-checks everybody and writes "Dropped out" (note "Absent 2 Days") for anyone absent on 2 days or more inside the first 4 days. Later absences are not counted.
+        <b>Check dropouts</b> re-checks everybody and writes "Drop Out" (note "Absent 2 Days") for anyone absent on 2 days or more inside the first 4 days. Later absences are not counted.
         <b>Arrange shift tabs</b> sorts each tab by Join Date and puts a black row between the dates.
       </p>
       <div class="actions-row"><button class="btn secondary" id="a-sync-btn">Check dropouts now</button></div>
@@ -964,6 +996,27 @@
   </div>
 </div>
 
+<!-- ===================== TRAINER DETAILS ===================== -->
+<div id="tr-modal">
+  <div class="tm-box">
+    <button class="tm-close" id="tr-close">✕</button>
+    <div style="font-size:30px">🎓</div>
+    <div class="tm-pc" id="tr-name">—</div>
+    <div class="tm-status" id="tr-sub" style="color:var(--muted)">—</div>
+    <div id="tr-body"></div>
+  </div>
+</div>
+
+<!-- ===================== ABSENT TODAY / DROP OUT 24h ===================== -->
+<div id="dr-modal">
+  <div class="tm-box">
+    <button class="tm-close" id="dr-close">✕</button>
+    <div class="tm-pc" style="text-align:center">Absent today &amp; Drop Out (24 h)</div>
+    <div class="tm-status" id="dr-sub" style="color:var(--muted);text-align:center">—</div>
+    <div id="dr-body"></div>
+  </div>
+</div>
+
 <!-- ===================== ATTENDANCE CELL MODAL ===================== -->
 <div id="att-modal">
   <div class="tm-box">
@@ -1010,7 +1063,7 @@
       <button type="button" class="fb-btn" data-fb="P">P</button>
       <button type="button" class="fb-btn" data-fb="Failed">Failed</button>
       <button type="button" class="fb-btn" data-fb="Pending">Pending</button>
-      <button type="button" class="fb-btn" data-fb="Dropped out">Dropped out</button>
+      <button type="button" class="fb-btn" data-fb="Drop Out">Drop Out</button>
     </div>
     <label>Attendance</label>
     <div class="att-summary" id="tm-att-summary">—</div>
@@ -1080,12 +1133,12 @@ const ADMIN_FNS = ['isAdminUnlocked','lockAdmin','adminSyncAllAttendance',
   'adminAddPerson','adminGetAllPeople','adminDeletePerson','adminGetTeams','adminSaveComment',
   'getDashboardData','getQualityData','adminSetupDailyTrigger','adminArrangeShiftSheets',
   'adminGetAttendance','adminSetAttendance','adminHideBatch','adminHideBufferBatch','adminHideBufferPerson',
-  'adminGetUsers','adminSaveUsers','adminGetAnalytics'];
+  'adminGetUsers','adminSaveUsers','adminGetAnalytics','adminGetDailyReport'];
 
 // ===== Hosting =====
 // Opened from the Apps Script URL  -> uses google.script.run (nothing to set).
 // Hosted elsewhere (GitHub Pages)  -> paste your Web App URL (ends with /exec) below.
-const API_URL = 'https://script.google.com/macros/s/AKfycbx5Dp212mlwYlQsHQdcEfmepLsXWhbbXY2gT1qAaKxb6YV0vbyP-okM9_bam1qB7Ul_hw/exec';
+const API_URL = 'https://script.google.com/macros/s/AKfycbwOdyBTfeWocWjNQ2BNRMwb6L27gbblRaS55K2NAVxCUFr_fTC3DuOKSD2amievL2Kj4Q/exec';
 const HAS_GAS = (typeof google !== 'undefined') && google.script && google.script.run;
 
 function runScript(fnName, ...args){
@@ -1240,6 +1293,7 @@ function applyAdminUi(){
   document.getElementById('quality-tab-btn').style.display = isOwner ? 'inline-block' : 'none';
   document.getElementById('teams-tab-btn').style.display = userIsAdmin ? 'inline-block' : 'none';
   document.getElementById('attendance-tab-btn').style.display = userIsAdmin ? 'inline-block' : 'none';
+  document.getElementById('reports-tab-btn').style.display = userIsAdmin ? 'inline-block' : 'none';
   document.getElementById('users-tab-btn').style.display = isOwner ? 'inline-block' : 'none';
   document.getElementById('analytics-tab-btn').style.display = isSV ? 'inline-block' : 'none';
   document.getElementById('logout-btn').style.display = userIsAdmin ? 'inline-flex' : 'none';
@@ -1284,7 +1338,7 @@ function renderProfile(){
 // ---------------- Tabs (Carousel vs Dashboard vs Quality vs Teams vs Admin) ----------------
 function switchTab(tab){
   document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('active', b.getAttribute('data-tab')===tab));
-  ['carousel','dashboard','quality','teams','attendance','users','analytics','admin'].forEach(t=>{
+  ['carousel','dashboard','quality','teams','attendance','reports','users','analytics','admin'].forEach(t=>{
     document.getElementById('tab-'+t).style.display = (t===tab) ? 'block' : 'none';
   });
   if(tab==='admin') loadAdminTable();
@@ -1294,6 +1348,7 @@ function switchTab(tab){
   if(tab==='attendance') loadAdminAttendance();
   if(tab==='users') loadUsers();
   if(tab==='analytics') loadAnalytics();
+  if(tab==='reports') loadReport();
   autoLast[tab] = Date.now();
 }
 document.querySelectorAll('.tab-btn').forEach(btn=>{
@@ -1859,7 +1914,7 @@ document.getElementById('a-sync-btn').addEventListener('click', async ()=>{
   msgEl.innerHTML = '';
   try{
     const res = await runScript('adminSyncAllAttendance');
-    msgEl.innerHTML = '<div class="msg ok">Checked ' + res.count + ' trainee(s) ✓' + (res.dropped ? ' · ' + res.dropped + ' marked Dropped out' : '') + '</div>';
+    msgEl.innerHTML = '<div class="msg ok">Checked ' + res.count + ' trainee(s) ✓' + (res.dropped ? ' · ' + res.dropped + ' marked Drop Out' : '') + '</div>';
   }catch(e){
     msgEl.innerHTML = '<div class="msg err">' + escapeHtml(errText(e)) + '</div>';
   }
@@ -2145,7 +2200,7 @@ let teamsCurrentKey = null;
 let tmDay = 1;           // 1..3 = Day 1 / Day 2 / Day 3
 let tmComments = ['', '', '', ''];
 let tmRatings = [0, 0, 0, 0];   // 0 = no rating
-let tmFeedback = '';     // '' | Pass | Failed | Pending | Dropped out
+let tmFeedback = '';     // '' | Pass | Failed | Pending | Drop Out
 let tmTrainers = ['', '', ''];   // chosen trainer for Trainer P1 / P2 / P3
 
 // Same colors as the Attend sheet in Google Sheets
@@ -2620,6 +2675,102 @@ document.getElementById('att-f-sheet').addEventListener('change', (e)=>{ admAttF
 document.getElementById('att-reload-btn').addEventListener('click', ()=> loadAdminAttendance());
 document.getElementById('att-batches-btn').addEventListener('click', ()=> openHiddenBatches((admAttData && admAttData.batches) || [], loadAdminAttendance));
 
+// ---------------- TEAMS: search any trainee (every batch and shift) ----------------
+function teamsSearch(){
+  const box = document.getElementById('tm-search-res');
+  const q = document.getElementById('tm-search').value.trim().toLowerCase();
+  if(!q){ box.innerHTML = ''; return; }
+  const hits = [];
+  teamsBatches.forEach(b => b.people.forEach(p => {
+    if((p.name || '').toLowerCase().indexOf(q) !== -1 || (p.nationalId || '').indexOf(q) !== -1 || (p.pc || '').toLowerCase().indexOf(q) !== -1) hits.push({ p: p, b: b });
+  }));
+  if(!hits.length){ box.innerHTML = '<div class="empty" style="padding:14px">No trainee found.</div>'; return; }
+  box.innerHTML = hits.slice(0, 30).map(h => '<div class="hb-row" data-key="' + escapeHtml(h.p.key) + '"><div>' + escapeHtml(h.p.name || h.p.nationalId) +
+    '<small>PC ' + escapeHtml(h.p.pc || '—') + ' · ' + escapeHtml(h.p.nationalId) + ' · ' + escapeHtml(h.b.name) + (h.b.hidden ? ' (hidden batch)' : '') + '</small></div>' +
+    '<span class="badge ' + h.p.todayStatus + '">' + escapeHtml(h.p.feedback || 'Pending') + '</span></div>').join('') +
+    (hits.length > 30 ? '<div class="an-sub" style="padding:8px 4px">' + hits.length + ' results, showing 30. Type more to narrow.</div>' : '');
+}
+document.getElementById('tm-search').addEventListener('input', teamsSearch);
+document.getElementById('tm-search-res').addEventListener('click', (e)=>{
+  const row = e.target.closest('.hb-row[data-key]');
+  if(row) openTeamModal(row.getAttribute('data-key'));
+});
+
+// ---------------- DAILY REPORT ----------------
+let lastReport = null;
+function rpTable(head, rows){
+  return '<div class="dash-table-wrap an-scroll" style="max-height:320px"><table class="an-table" style="min-width:480px"><thead><tr>' +
+    head.map(x => '<th>' + x + '</th>').join('') + '</tr></thead><tbody>' +
+    (rows.length ? rows.join('') : '<tr><td colspan="' + head.length + '" class="empty">None</td></tr>') + '</tbody></table></div>';
+}
+function reportHtml(data, full){
+  const e = escapeHtml;
+  const title = (t, n) => '<div class="an-pt" style="margin:14px 0 8px">' + t + ' <span style="color:var(--muted)">(' + n + ')</span></div>';
+  const html = (data.shifts || []).map(sec => {
+    const absent = sec.absent.map(a => '<tr><td>' + e(a.name) + '</td><td class="mono">' + e(a.pc) + '</td><td>' + e(a.batch) + '</td><td>Day ' + a.day + '</td><td>' + a.streak + '</td></tr>');
+    const dropped = sec.dropped.map(d => '<tr><td>' + e(d.name) + '</td><td class="mono">' + e(d.pc) + '</td><td>' + e(d.batch) + '</td><td>' + e(d.when) + '</td></tr>');
+    const fin = sec.finished.map(f => '<tr><td>' + e(f.batch) + '</td><td>' + f.total + '</td><td>' + f.pass + '</td><td>' + f.p + '</td><td>' + f.failed + '</td><td>' + f.dropped + '</td></tr>');
+    return '<div class="panel dash-section"><div class="dash-section-title">' + e(sec.name) + '</div>' +
+      title('Not checked in today', sec.absent.length) + rpTable(['Name', 'PC', 'Batch', 'Day', 'Days in a row'], absent) +
+      title('Drop Out in the last 24 hours', sec.dropped.length) + rpTable(['Name', 'PC', 'Batch', 'When'], dropped) +
+      (full ? title('Batches that finished', sec.finished.length) + rpTable(['Batch', 'Hires', 'Pass', 'P', 'Failed', 'Drop Out'], fin) : '') + '</div>';
+  }).join('');
+  return html || '<div class="empty">No shift tabs for you.</div>';
+}
+function reportText(data){
+  const L = ['Daily report · ' + data.date + ' (' + data.generatedAt + ')'];
+  (data.shifts || []).forEach(sec => {
+    L.push('', '== ' + sec.name + ' ==', 'Not checked in today (' + sec.absent.length + '):');
+    sec.absent.forEach(a => L.push('- ' + a.name + ' | PC ' + (a.pc || '—') + ' | ' + a.batch + ' | ' + a.streak + ' day(s) in a row'));
+    L.push('Drop Out in the last 24 h (' + sec.dropped.length + '):');
+    sec.dropped.forEach(d => L.push('- ' + d.name + ' | PC ' + (d.pc || '—') + ' | ' + d.batch));
+    L.push('Batches finished (' + sec.finished.length + '):');
+    sec.finished.forEach(f => L.push('- ' + f.batch + ': ' + f.total + ' hires, Pass ' + f.pass + ', P ' + f.p + ', Failed ' + f.failed + ', Drop Out ' + f.dropped));
+  });
+  return L.join('\n');
+}
+async function loadReport(){
+  const holder = document.getElementById('rp-holder');
+  const msgEl = document.getElementById('rp-msg');
+  msgEl.innerHTML = '';
+  try{
+    lastReport = await runScript('adminGetDailyReport');
+    holder.innerHTML = '<div class="an-sub" style="margin:0 0 10px">' + escapeHtml(lastReport.date) + ' · updated ' + escapeHtml(lastReport.generatedAt) + '</div>' + reportHtml(lastReport, true);
+  }catch(e){
+    holder.innerHTML = '';
+    msgEl.innerHTML = '<div class="msg err">' + escapeHtml(errText(e)) + '</div>';
+  }
+}
+document.getElementById('rp-reload').addEventListener('click', loadReport);
+document.getElementById('rp-copy').addEventListener('click', async ()=>{
+  const msgEl = document.getElementById('rp-msg');
+  if(!lastReport){ msgEl.innerHTML = '<div class="msg err">Nothing to copy yet.</div>'; return; }
+  const text = reportText(lastReport);
+  try{ await navigator.clipboard.writeText(text); }
+  catch(e){
+    const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
+    try{ document.execCommand('copy'); }catch(_){}
+    document.body.removeChild(ta);
+  }
+  msgEl.innerHTML = '<div class="msg ok">Report copied ✓</div>';
+});
+// the button inside the Attendance tab
+document.getElementById('att-today-btn').addEventListener('click', async ()=>{
+  const body = document.getElementById('dr-body');
+  document.getElementById('dr-sub').textContent = '';
+  body.innerHTML = '<div class="empty">Loading…</div>';
+  document.getElementById('dr-modal').classList.add('open');
+  try{
+    const data = await runScript('adminGetDailyReport');
+    document.getElementById('dr-sub').textContent = data.date + ' · updated ' + data.generatedAt;
+    body.innerHTML = reportHtml(data, false).replace(/class="panel dash-section"/g, 'class="dash-section" style="margin-bottom:6px"');
+  }catch(e){
+    body.innerHTML = '<div class="msg err">' + escapeHtml(errText(e)) + '</div>';
+  }
+});
+document.getElementById('dr-close').addEventListener('click', ()=> document.getElementById('dr-modal').classList.remove('open'));
+document.getElementById('dr-modal').addEventListener('click', (e)=>{ if(e.target.id === 'dr-modal') e.currentTarget.classList.remove('open'); });
+
 // ---------------- USERS TAB (owner only) ----------------
 // The logins live here (no "users" sheet any more). Black rows = sections, same as before.
 let usersRows = [];   // [{ section, name, password, photo, title }]
@@ -2699,7 +2850,8 @@ const AN_COLORS = { failed:'var(--danger)', dropped:'var(--phase2)', production:
 function anPct(n, total){ return total ? (Math.round((n * 1000) / total) / 10) + '%' : '0%'; }
 function anCell(c, key){ return '<td style="color:' + AN_COLORS[key] + '">' + c[key] + '<small>' + anPct(c[key], c.total) + '</small></td>'; }
 
-const AN_KEYS = [['failed','Failed'],['dropped','Dropped out'],['production','Production'],['pass','Pass (in buffer)'],['pending','Pending']];
+let anTrainerRefs = [];
+const AN_KEYS = [['failed','Failed'],['dropped','Drop Out'],['production','Production'],['pass','Pass (in buffer)'],['pending','Pending']];
 
 // a donut like the "Audience % by platform" chart: ring + legend with a bar and the percent
 function donutCard(title, c){
@@ -2761,7 +2913,7 @@ function renderAnalytics(res){
     '<div class="an-big" style="color:' + AN_COLORS[key] + '">' + anPct(t[key], t.total) + '</div><div class="an-sub">' + t[key] + ' of ' + t.total + '</div></div>';
   document.getElementById('an-cards').innerHTML =
     '<div class="dash-card"><div class="dc-name">Hires</div><div class="an-big">' + t.total + '</div><div class="an-sub">in this filter</div></div>' +
-    card('Failed', 'failed') + card('Dropped out', 'dropped') + card('Production', 'production') + card('Pass (in buffer)', 'pass') + card('Pending', 'pending');
+    card('Failed', 'failed') + card('Drop Out', 'dropped') + card('Production', 'production') + card('Pass (in buffer)', 'pass') + card('Pending', 'pending');
 
   const rows = res.rows || [];
   document.getElementById('an-rows-note').textContent = rows.length ? '' : 'no data';
@@ -2771,12 +2923,39 @@ function renderAnalytics(res){
       anCell(c, 'failed') + anCell(c, 'dropped') + anCell(c, 'production') + anCell(c, 'pass') + anCell(c, 'pending') + '</tr>';
   }).join('') : '<tr><td colspan="8" class="empty">No hires in this filter.</td></tr>';
 
-  const chips = list => list.length ? list.map(x => '<span class="dash-chip">' + escapeHtml(x.name) + '<b>' + x.sessions + '</b> <span style="color:var(--muted)">· ' + x.trainees + ' trainees</span></span>').join('') : '<span class="an-sub">No trainers written yet.</span>';
+  anTrainerRefs = [];
+  const chips = (list, label) => list.length ? list.map(x => {
+    anTrainerRefs.push({ t: x, label: label });
+    return '<span class="dash-chip an-tchip" data-tr="' + (anTrainerRefs.length - 1) + '" style="cursor:pointer" title="Click for details">' + escapeHtml(x.name) + '<b>' + x.sessions + '</b> <span style="color:var(--muted)">· ' + x.trainees + ' trainees</span></span>';
+  }).join('') : '<span class="an-sub">No trainers written yet.</span>';
   const per = res.trainersByPeriod || [];
   document.getElementById('an-trainers').innerHTML =
-    '<div class="an-periodcard"><div class="an-pt">Whole filter</div><div class="dash-chips">' + chips(res.topTrainers || []) + '</div></div>' +
-    (per.length > 1 || (per[0] && per[0].key !== 'all') ? per.map(p => '<div class="an-periodcard"><div class="an-pt">' + escapeHtml(p.label) + '</div><div class="dash-chips">' + chips(p.trainers) + '</div></div>').join('') : '');
+    '<div class="an-periodcard"><div class="an-pt">Whole filter</div><div class="dash-chips">' + chips(res.topTrainers || [], 'Whole filter') + '</div></div>' +
+    (per.length > 1 || (per[0] && per[0].key !== 'all') ? per.map(p => '<div class="an-periodcard"><div class="an-pt">' + escapeHtml(p.label) + '</div><div class="dash-chips">' + chips(p.trainers, p.label) + '</div></div>').join('') : '');
 }
+function openTrainerModal(ref){
+  if(!ref) return;
+  const t = ref.t;
+  const pct = n => t.trainees ? (Math.round(n * 1000 / t.trainees) / 10) + '%' : '0%';
+  const row = (label, n, color, withPct) => '<div class="tr-stat"><span style="color:' + color + '">' + label + '</span><span><b>' + n + '</b>' + (withPct ? '<small>' + pct(n) + '</small>' : '') + '</span></div>';
+  document.getElementById('tr-name').textContent = t.name;
+  document.getElementById('tr-sub').textContent = ref.label + ' · ' + t.sessions + ' sessions';
+  document.getElementById('tr-body').innerHTML =
+    row('Trainees', t.trainees, 'var(--text)', false) +
+    row('Passed (Pass / P)', t.passed, AN_COLORS.production, true) +
+    row('Failed', t.failed, AN_COLORS.failed, true) +
+    row('Drop Out', t.dropped, AN_COLORS.dropped, true) +
+    row('No result yet', t.pending, AN_COLORS.pending, true) +
+    '<div class="tr-stat"><span>Average rating</span><span><b>' + (t.avgRating === null ? '—' : '★ ' + t.avgRating + ' / 5') + '</b><small>' + t.ratings + ' ratings</small></span></div>';
+  document.getElementById('tr-modal').classList.add('open');
+}
+document.getElementById('an-trainers').addEventListener('click', (e)=>{
+  const c = e.target.closest('[data-tr]');
+  if(c) openTrainerModal(anTrainerRefs[parseInt(c.getAttribute('data-tr'), 10)]);
+});
+document.getElementById('tr-close').addEventListener('click', ()=> document.getElementById('tr-modal').classList.remove('open'));
+document.getElementById('tr-modal').addEventListener('click', (e)=>{ if(e.target.id === 'tr-modal') e.currentTarget.classList.remove('open'); });
+
 document.getElementById('an-apply-btn').addEventListener('click', loadAnalytics);
 document.getElementById('an-reset-btn').addEventListener('click', ()=>{
   document.getElementById('an-period').value = 'week';
@@ -2802,6 +2981,7 @@ document.getElementById('refresh-btn').addEventListener('click', async ()=>{
     else if(userIsAdmin && tab === 'admin') await loadAdminTable();
     else if(userIsAdmin && tab === 'users') await loadUsers();
     else if(userIsAdmin && tab === 'analytics') await loadAnalytics();
+    else if(userIsAdmin && tab === 'reports') await loadReport();
     else if(currentNationalId){ await loadAttendance(); await loadStagePage(); }
     if(tab) autoLast[tab] = Date.now();
   }catch(e){ /* the tab shows its own error */ }

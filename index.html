@@ -1138,7 +1138,7 @@ const ADMIN_FNS = ['isAdminUnlocked','lockAdmin','adminSyncAllAttendance',
 // ===== Hosting =====
 // Opened from the Apps Script URL  -> uses google.script.run (nothing to set).
 // Hosted elsewhere (GitHub Pages)  -> paste your Web App URL (ends with /exec) below.
-const API_URL = 'https://script.google.com/macros/s/AKfycbwOdyBTfeWocWjNQ2BNRMwb6L27gbblRaS55K2NAVxCUFr_fTC3DuOKSD2amievL2Kj4Q/exec';
+const API_URL = 'https://script.google.com/macros/s/AKfycbySAjdNQwdgn91R1OgMhmdFw_Zw6KJCTK1tEX5Rjix9z2YfMDrpbLPtnfuGlvUSkQtWlw/exec';
 const HAS_GAS = (typeof google !== 'undefined') && google.script && google.script.run;
 
 function runScript(fnName, ...args){
@@ -1293,14 +1293,14 @@ function applyAdminUi(){
   document.getElementById('quality-tab-btn').style.display = isOwner ? 'inline-block' : 'none';
   document.getElementById('teams-tab-btn').style.display = userIsAdmin ? 'inline-block' : 'none';
   document.getElementById('attendance-tab-btn').style.display = userIsAdmin ? 'inline-block' : 'none';
-  document.getElementById('reports-tab-btn').style.display = userIsAdmin ? 'inline-block' : 'none';
+  document.getElementById('reports-tab-btn').style.display = isSV ? 'inline-block' : 'none';
   document.getElementById('users-tab-btn').style.display = isOwner ? 'inline-block' : 'none';
   document.getElementById('analytics-tab-btn').style.display = isSV ? 'inline-block' : 'none';
   document.getElementById('logout-btn').style.display = userIsAdmin ? 'inline-flex' : 'none';
   const activeTab = (document.querySelector('.tab-btn.active') || {}).dataset;
   if(!userIsAdmin && activeTab && activeTab.tab !== 'carousel'){
     switchTab('carousel');
-  } else if(userIsAdmin && !isSV && activeTab && (activeTab.tab === 'admin' || activeTab.tab === 'analytics')){
+  } else if(userIsAdmin && !isSV && activeTab && (activeTab.tab === 'admin' || activeTab.tab === 'analytics' || activeTab.tab === 'reports')){
     switchTab('teams');
   } else if(userIsAdmin && !isOwner && activeTab && (activeTab.tab === 'dashboard' || activeTab.tab === 'quality' || activeTab.tab === 'users')){
     switchTab('teams');
@@ -2734,7 +2734,7 @@ async function loadReport(){
   const msgEl = document.getElementById('rp-msg');
   msgEl.innerHTML = '';
   try{
-    lastReport = await runScript('adminGetDailyReport');
+    lastReport = await runScript('adminGetDailyReport', true);
     holder.innerHTML = '<div class="an-sub" style="margin:0 0 10px">' + escapeHtml(lastReport.date) + ' · updated ' + escapeHtml(lastReport.generatedAt) + '</div>' + reportHtml(lastReport, true);
   }catch(e){
     holder.innerHTML = '';
@@ -2761,7 +2761,7 @@ document.getElementById('att-today-btn').addEventListener('click', async ()=>{
   body.innerHTML = '<div class="empty">Loading…</div>';
   document.getElementById('dr-modal').classList.add('open');
   try{
-    const data = await runScript('adminGetDailyReport');
+    const data = await runScript('adminGetDailyReport', false);
     document.getElementById('dr-sub').textContent = data.date + ' · updated ' + data.generatedAt;
     body.innerHTML = reportHtml(data, false).replace(/class="panel dash-section"/g, 'class="dash-section" style="margin-bottom:6px"');
   }catch(e){

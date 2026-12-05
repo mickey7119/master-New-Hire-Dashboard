@@ -4,7 +4,7 @@
 <base target="_top">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>MICKEY</title>
+<title><MICKEY></title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <style>
@@ -887,7 +887,7 @@
         <button class="btn secondary" id="rp-copy">📋 Copy report</button>
       </div>
       <p class="usr-hint" style="margin:0">
-        For your shifts: trainees <b>not checked in today</b>, trainees who became <b>Drop Out in the last 24 hours</b>
+        For your shifts: trainees <b>not checked in today</b>, trainees who became <b>Drop Out / Failed in the last 24 hours</b> (with an editable <b>Case</b>)
         (counted from the moment this version was installed), and <b>batches that finished</b> (everybody has a result) in the last 14 days.
       </p>
       <div id="rp-msg"></div>
@@ -1133,12 +1133,12 @@ const ADMIN_FNS = ['isAdminUnlocked','lockAdmin','adminSyncAllAttendance',
   'adminAddPerson','adminGetAllPeople','adminDeletePerson','adminGetTeams','adminSaveComment',
   'getDashboardData','getQualityData','adminSetupDailyTrigger','adminArrangeShiftSheets',
   'adminGetAttendance','adminSetAttendance','adminHideBatch','adminHideBufferBatch','adminHideBufferPerson',
-  'adminGetUsers','adminSaveUsers','adminGetAnalytics','adminGetDailyReport'];
+  'adminGetUsers','adminSaveUsers','adminGetAnalytics','adminGetDailyReport','adminSetCase'];
 
 // ===== Hosting =====
 // Opened from the Apps Script URL  -> uses google.script.run (nothing to set).
 // Hosted elsewhere (GitHub Pages)  -> paste your Web App URL (ends with /exec) below.
-const API_URL = 'https://script.google.com/macros/s/AKfycbySAjdNQwdgn91R1OgMhmdFw_Zw6KJCTK1tEX5Rjix9z2YfMDrpbLPtnfuGlvUSkQtWlw/exec';
+const API_URL = 'PASTE_YOUR_WEB_APP_URL_HERE';
 const HAS_GAS = (typeof google !== 'undefined') && google.script && google.script.run;
 
 function runScript(fnName, ...args){
@@ -2708,11 +2708,12 @@ function reportHtml(data, full){
   const title = (t, n) => '<div class="an-pt" style="margin:14px 0 8px">' + t + ' <span style="color:var(--muted)">(' + n + ')</span></div>';
   const html = (data.shifts || []).map(sec => {
     const absent = sec.absent.map(a => '<tr><td>' + e(a.name) + '</td><td class="mono">' + e(a.pc) + '</td><td>' + e(a.batch) + '</td><td>Day ' + a.day + '</td><td>' + a.streak + '</td></tr>');
-    const dropped = sec.dropped.map(d => '<tr><td>' + e(d.name) + '</td><td class="mono">' + e(d.pc) + '</td><td>' + e(d.batch) + '</td><td>' + e(d.when) + '</td></tr>');
+    const dropped = sec.dropped.map(d => '<tr><td>' + e(d.name) + '</td><td class="mono">' + e(d.pc) + '</td><td>' + e(d.batch) + '</td><td>' + e(d.status) + '</td>' +
+      '<td><input class="rp-case" data-nid="' + escAttr_(d.nationalId) + '" value="' + escAttr_(d.kase) + '" placeholder="Write the case…" maxlength="200" style="min-width:170px;font-size:12.5px;padding:7px 9px"></td><td>' + e(d.when) + '</td></tr>');
     const fin = sec.finished.map(f => '<tr><td>' + e(f.batch) + '</td><td>' + f.total + '</td><td>' + f.pass + '</td><td>' + f.p + '</td><td>' + f.failed + '</td><td>' + f.dropped + '</td></tr>');
     return '<div class="panel dash-section"><div class="dash-section-title">' + e(sec.name) + '</div>' +
       title('Not checked in today', sec.absent.length) + rpTable(['Name', 'PC', 'Batch', 'Day', 'Days in a row'], absent) +
-      title('Drop Out in the last 24 hours', sec.dropped.length) + rpTable(['Name', 'PC', 'Batch', 'When'], dropped) +
+      title('Drop Out / Failed in the last 24 hours', sec.dropped.length) + rpTable(['Name', 'PC', 'Batch', 'Status', 'Case', 'When'], dropped) +
       (full ? title('Batches that finished', sec.finished.length) + rpTable(['Batch', 'Hires', 'Pass', 'P', 'Failed', 'Drop Out'], fin) : '') + '</div>';
   }).join('');
   return html || '<div class="empty">No shift tabs for you.</div>';
@@ -2722,8 +2723,8 @@ function reportText(data){
   (data.shifts || []).forEach(sec => {
     L.push('', '== ' + sec.name + ' ==', 'Not checked in today (' + sec.absent.length + '):');
     sec.absent.forEach(a => L.push('- ' + a.name + ' | PC ' + (a.pc || '—') + ' | ' + a.batch + ' | ' + a.streak + ' day(s) in a row'));
-    L.push('Drop Out in the last 24 h (' + sec.dropped.length + '):');
-    sec.dropped.forEach(d => L.push('- ' + d.name + ' | PC ' + (d.pc || '—') + ' | ' + d.batch));
+    L.push('Drop Out / Failed in the last 24 h (' + sec.dropped.length + '):');
+    sec.dropped.forEach(d => L.push('- ' + d.name + ' | PC ' + (d.pc || '—') + ' | ' + d.batch + ' | ' + d.status + (d.kase ? ' | Case: ' + d.kase : '')));
     L.push('Batches finished (' + sec.finished.length + '):');
     sec.finished.forEach(f => L.push('- ' + f.batch + ': ' + f.total + ' hires, Pass ' + f.pass + ', P ' + f.p + ', Failed ' + f.failed + ', Drop Out ' + f.dropped));
   });
@@ -2741,6 +2742,25 @@ async function loadReport(){
     msgEl.innerHTML = '<div class="msg err">' + escapeHtml(errText(e)) + '</div>';
   }
 }
+// editing the "Case" of a Drop Out / Failed trainee (saved when you leave the box)
+async function saveCase(inp){
+  const nid = inp.getAttribute('data-nid');
+  inp.style.outline = '2px solid var(--amber)';
+  try{
+    const res = await runScript('adminSetCase', nid, inp.value);
+    inp.value = res.text || '';
+    inp.style.outline = '2px solid var(--ok)';
+    if(lastReport) (lastReport.shifts || []).forEach(s => s.dropped.forEach(d => { if(d.nationalId === nid) d.kase = res.text || ''; }));
+    setTimeout(() => { inp.style.outline = ''; }, 1200);
+  }catch(e){
+    inp.style.outline = '2px solid var(--danger)';
+    notify('Error: ' + errText(e));
+  }
+}
+['rp-holder', 'dr-body'].forEach(id => document.getElementById(id).addEventListener('change', (e)=>{
+  const inp = e.target.closest('input.rp-case');
+  if(inp) saveCase(inp);
+}));
 document.getElementById('rp-reload').addEventListener('click', loadReport);
 document.getElementById('rp-copy').addEventListener('click', async ()=>{
   const msgEl = document.getElementById('rp-msg');

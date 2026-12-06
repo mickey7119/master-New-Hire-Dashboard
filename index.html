@@ -4,7 +4,7 @@
 <base target="_top">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title><MICKEY></title>
+<title> MICKEY </title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <style>
@@ -801,6 +801,7 @@
         <button class="btn secondary" id="att-reload-btn">Reload</button>
         <button class="btn secondary" id="att-batches-btn">🗂 Batches (0)</button>
         <button class="btn secondary" id="att-today-btn">🔔 Absent today / Drop Out 24h</button>
+        <button class="btn secondary" id="att-markabs-btn">⛔ Mark not-checked-in as absent</button>
       </div>
       <p style="font-size:12.5px;color:var(--muted);margin:0">
         Day 1 = the join date. A check-in on day 1 / 2 / 3 = <b>T1 / T2 / T3</b>, later days = <b>TP</b>; <b>0</b> = missed.
@@ -883,12 +884,14 @@
     <div class="panel">
       <h2>Daily Report</h2>
       <div class="dash-filters">
+        <select id="rp-shift"><option value="">All shifts</option></select>
         <button class="btn secondary" id="rp-reload">Reload</button>
+        <button class="btn secondary" id="rp-reset">↺ Reset edits</button>
         <button class="btn secondary" id="rp-copy">📋 Copy report</button>
       </div>
       <p class="usr-hint" style="margin:0">
         For your shifts: trainees <b>not checked in today</b>, trainees who became <b>Drop Out / Failed in the last 24 hours</b> (with an editable <b>Case</b>)
-        (counted from the moment this version was installed), and <b>batches that finished</b> (everybody has a result) in the last 14 days.
+        (counted from the moment this version was installed), and <b>batches that finished</b> (everybody has a result) in the last 14 days. Every name, PC, date and case is <b>editable</b>, and you can <b>➕ add</b> or <b>✕ remove</b> a person (edits are for today's report only).
       </p>
       <div id="rp-msg"></div>
     </div>
@@ -1133,12 +1136,12 @@ const ADMIN_FNS = ['isAdminUnlocked','lockAdmin','adminSyncAllAttendance',
   'adminAddPerson','adminGetAllPeople','adminDeletePerson','adminGetTeams','adminSaveComment',
   'getDashboardData','getQualityData','adminSetupDailyTrigger','adminArrangeShiftSheets',
   'adminGetAttendance','adminSetAttendance','adminHideBatch','adminHideBufferBatch','adminHideBufferPerson',
-  'adminGetUsers','adminSaveUsers','adminGetAnalytics','adminGetDailyReport','adminSetCase'];
+  'adminGetUsers','adminSaveUsers','adminGetAnalytics','adminGetDailyReport','adminSetCase','adminReportEdit','adminMarkAbsentToday'];
 
 // ===== Hosting =====
 // Opened from the Apps Script URL  -> uses google.script.run (nothing to set).
 // Hosted elsewhere (GitHub Pages)  -> paste your Web App URL (ends with /exec) below.
-const API_URL = 'https://script.google.com/macros/s/AKfycbxa-1G-7pEB_TXhiMs6q-E1wqEDuAVQ01_qF8W9szIfnriqQTqU-x6F9AmKcl56eF1gQA/exec';
+const API_URL = 'https://script.google.com/macros/s/AKfycbw6pt4HJ8v6Sq0EM66nCr0rSQwi4REEYTvNbV0R_YnHpfvMBn9_9OqMYT2GgoqIc3Hc/exec';
 const HAS_GAS = (typeof google !== 'undefined') && google.script && google.script.run;
 
 function runScript(fnName, ...args){
@@ -2705,15 +2708,23 @@ function rpTable(head, rows){
 }
 function reportHtml(data, full){
   const e = escapeHtml;
+  const attrs = (sec, list, r) => 'data-shift="' + escAttr_(sec.code) + '" data-list="' + list + '" data-id="' + escAttr_(r.id) + '"';
+  const inp = (sec, list, r, field, val, ph, w) => '<input data-rp="1" ' + attrs(sec, list, r) + ' data-field="' + field + '" value="' + escAttr_(val === undefined || val === null ? '' : val) + '" placeholder="' + ph + '" maxlength="120" style="min-width:' + w + 'px;font-size:12.5px;padding:7px 9px">';
+  const del = (sec, list, r) => '<button class="usr-btn del rp-del" ' + attrs(sec, list, r) + ' title="Remove from the report">✕</button>';
+  const addBtn = (sec, list) => '<button class="btn secondary rp-add" data-shift="' + escAttr_(sec.code) + '" data-list="' + list + '" style="padding:7px 14px;font-size:12.5px;margin-top:8px">➕ Add person</button>';
+  const status = (sec, r) => '<select data-rp="1" ' + attrs(sec, 'dropped', r) + ' data-field="status" style="min-width:100px;font-size:12.5px;padding:7px 9px">' +
+    ['Drop Out', 'Failed'].map(s => '<option' + (r.status === s ? ' selected' : '') + '>' + s + '</option>').join('') + '</select>';
   const title = (t, n) => '<div class="an-pt" style="margin:14px 0 8px">' + t + ' <span style="color:var(--muted)">(' + n + ')</span></div>';
   const html = (data.shifts || []).map(sec => {
-    const absent = sec.absent.map(a => '<tr><td>' + e(a.name) + '</td><td class="mono">' + e(a.pc) + '</td><td>' + e(a.batch) + '</td><td>Day ' + a.day + '</td><td>' + a.streak + '</td></tr>');
-    const dropped = sec.dropped.map(d => '<tr><td>' + e(d.name) + '</td><td class="mono">' + e(d.pc) + '</td><td>' + e(d.batch) + '</td><td>' + e(d.status) + '</td>' +
-      '<td><input class="rp-case" data-nid="' + escAttr_(d.nationalId) + '" value="' + escAttr_(d.kase) + '" placeholder="Write the case…" maxlength="200" style="min-width:170px;font-size:12.5px;padding:7px 9px"></td><td>' + e(d.when) + '</td></tr>');
+    const absent = sec.absent.map(a => '<tr><td>' + inp(sec, 'absent', a, 'name', a.name, 'Name', 170) + '</td><td>' + inp(sec, 'absent', a, 'pc', a.pc, 'PC', 70) + '</td><td>' +
+      inp(sec, 'absent', a, 'batch', a.batch, 'Batch / date', 150) + '</td><td>' + inp(sec, 'absent', a, 'streak', a.streak, 'Days', 60) + '</td><td>' + del(sec, 'absent', a) + '</td></tr>');
+    const dropped = sec.dropped.map(d => '<tr><td>' + inp(sec, 'dropped', d, 'name', d.name, 'Name', 170) + '</td><td>' + inp(sec, 'dropped', d, 'pc', d.pc, 'PC', 70) + '</td><td>' +
+      inp(sec, 'dropped', d, 'batch', d.batch, 'Batch / date', 150) + '</td><td>' + status(sec, d) + '</td><td>' + inp(sec, 'dropped', d, 'kase', d.kase, 'Write the case…', 170) + '</td><td>' +
+      inp(sec, 'dropped', d, 'when', d.when, 'Date / time', 130) + '</td><td>' + del(sec, 'dropped', d) + '</td></tr>');
     const fin = sec.finished.map(f => '<tr><td>' + e(f.batch) + '</td><td>' + f.total + '</td><td>' + f.pass + '</td><td>' + f.p + '</td><td>' + f.failed + '</td><td>' + f.dropped + '</td></tr>');
     return '<div class="panel dash-section"><div class="dash-section-title">' + e(sec.name) + '</div>' +
-      title('Not checked in today', sec.absent.length) + rpTable(['Name', 'PC', 'Batch', 'Day', 'Days in a row'], absent) +
-      title('Drop Out / Failed in the last 24 hours', sec.dropped.length) + rpTable(['Name', 'PC', 'Batch', 'Status', 'Case', 'When'], dropped) +
+      title('Not checked in today', sec.absent.length) + rpTable(['Name', 'PC', 'Batch / date', 'Days in a row', ''], absent) + addBtn(sec, 'absent') +
+      title('Drop Out / Failed in the last 24 hours', sec.dropped.length) + rpTable(['Name', 'PC', 'Batch / date', 'Status', 'Case', 'When', ''], dropped) + addBtn(sec, 'dropped') +
       (full ? title('Batches that finished', sec.finished.length) + rpTable(['Batch', 'Hires', 'Pass', 'P', 'Failed', 'Drop Out'], fin) : '') + '</div>';
   }).join('');
   return html || '<div class="empty">No shift tabs for you.</div>';
@@ -2722,13 +2733,23 @@ function reportText(data){
   const L = ['Daily report · ' + data.date + ' (' + data.generatedAt + ')'];
   (data.shifts || []).forEach(sec => {
     L.push('', '== ' + sec.name + ' ==', 'Not checked in today (' + sec.absent.length + '):');
-    sec.absent.forEach(a => L.push('- ' + a.name + ' | PC ' + (a.pc || '—') + ' | ' + a.batch + ' | ' + a.streak + ' day(s) in a row'));
+    sec.absent.forEach(a => L.push('- ' + a.name + ' | PC ' + (a.pc || '—') + ' | ' + a.batch + (a.streak ? ' | ' + a.streak + ' day(s) in a row' : '')));
     L.push('Drop Out / Failed in the last 24 h (' + sec.dropped.length + '):');
-    sec.dropped.forEach(d => L.push('- ' + d.name + ' | PC ' + (d.pc || '—') + ' | ' + d.batch + ' | ' + d.status + (d.kase ? ' | Case: ' + d.kase : '')));
+    sec.dropped.forEach(d => L.push('- ' + d.name + ' | PC ' + (d.pc || '—') + ' | ' + d.batch + ' | ' + d.status + (d.kase ? ' | Case: ' + d.kase : '') + (d.when ? ' | ' + d.when : '')));
     L.push('Batches finished (' + sec.finished.length + '):');
     sec.finished.forEach(f => L.push('- ' + f.batch + ': ' + f.total + ' hires, Pass ' + f.pass + ', P ' + f.p + ', Failed ' + f.failed + ', Drop Out ' + f.dropped));
   });
   return L.join('\n');
+}
+let rpShift = '';
+function filteredReport(){
+  if(!lastReport) return null;
+  return rpShift ? Object.assign({}, lastReport, { shifts: (lastReport.shifts || []).filter(s => s.code === rpShift) }) : lastReport;
+}
+function renderReport(){
+  const holder = document.getElementById('rp-holder');
+  if(!lastReport){ holder.innerHTML = ''; return; }
+  holder.innerHTML = '<div class="an-sub" style="margin:0 0 10px">' + escapeHtml(lastReport.date) + ' · updated ' + escapeHtml(lastReport.generatedAt) + '</div>' + reportHtml(filteredReport(), true);
 }
 async function loadReport(){
   const holder = document.getElementById('rp-holder');
@@ -2736,36 +2757,70 @@ async function loadReport(){
   msgEl.innerHTML = '';
   try{
     lastReport = await runScript('adminGetDailyReport', true);
-    holder.innerHTML = '<div class="an-sub" style="margin:0 0 10px">' + escapeHtml(lastReport.date) + ' · updated ' + escapeHtml(lastReport.generatedAt) + '</div>' + reportHtml(lastReport, true);
+    const sel = document.getElementById('rp-shift');
+    const cur = sel.value;
+    sel.innerHTML = '<option value="">All shifts</option>' + (lastReport.shifts || []).map(s => '<option value="' + escAttr_(s.code) + '">' + escapeHtml(s.name) + '</option>').join('');
+    sel.value = (lastReport.shifts || []).some(s => s.code === cur) ? cur : '';
+    rpShift = sel.value;
+    renderReport();
   }catch(e){
     holder.innerHTML = '';
     msgEl.innerHTML = '<div class="msg err">' + escapeHtml(errText(e)) + '</div>';
   }
 }
-// editing the "Case" of a Drop Out / Failed trainee (saved when you leave the box)
-async function saveCase(inp){
-  const nid = inp.getAttribute('data-nid');
-  inp.style.outline = '2px solid var(--amber)';
+document.getElementById('rp-shift').addEventListener('change', (e)=>{ rpShift = e.target.value; renderReport(); });
+document.getElementById('rp-reset').addEventListener('click', async ()=>{
+  if(!(await askConfirm("Undo every edit of today's report (names, dates, added and removed people)?"))) return;
+  try{ await runScript('adminReportEdit', 'reset', {}); await loadReport(); }
+  catch(e){ notify('Error: ' + errText(e)); }
+});
+// editing the report: every box is saved when you leave it; ➕ adds a person, ✕ removes one (today's report only)
+let lastTodayReport = null;
+function rpMemory(shift, list, id, field, value){
+  [lastReport, lastTodayReport].forEach(rep => {
+    if(!rep) return;
+    (rep.shifts || []).forEach(s => { if(s.code === shift) (s[list] || []).forEach(r => { if(r.id === id) r[field] = value; }); });
+  });
+}
+async function rpSave(el){
+  const shift = el.getAttribute('data-shift'), list = el.getAttribute('data-list'), id = el.getAttribute('data-id'), field = el.getAttribute('data-field');
+  el.style.outline = '2px solid var(--amber)';
   try{
-    const res = await runScript('adminSetCase', nid, inp.value);
-    inp.value = res.text || '';
-    inp.style.outline = '2px solid var(--ok)';
-    if(lastReport) (lastReport.shifts || []).forEach(s => s.dropped.forEach(d => { if(d.nationalId === nid) d.kase = res.text || ''; }));
-    setTimeout(() => { inp.style.outline = ''; }, 1200);
+    const res = await runScript('adminReportEdit', 'set', { shift: shift, list: list, id: id, field: field, value: el.value });
+    const v = (res && (res.value !== undefined ? res.value : res.text)) || '';
+    el.value = v;
+    rpMemory(shift, list, id, field, v);
+    el.style.outline = '2px solid var(--ok)';
+    setTimeout(() => { el.style.outline = ''; }, 1200);
   }catch(e){
-    inp.style.outline = '2px solid var(--danger)';
+    el.style.outline = '2px solid var(--danger)';
     notify('Error: ' + errText(e));
   }
 }
-['rp-holder', 'dr-body'].forEach(id => document.getElementById(id).addEventListener('change', (e)=>{
-  const inp = e.target.closest('input.rp-case');
-  if(inp) saveCase(inp);
-}));
+async function rpRefresh(){
+  if(document.getElementById('dr-modal').classList.contains('open')) await fillTodayModal(false);
+  else await loadReport();
+}
+async function rpAction(action, el){
+  if(action === 'hide' && !(await askConfirm("Remove this person from today's report?"))) return;
+  try{
+    await runScript('adminReportEdit', action, { shift: el.getAttribute('data-shift'), list: el.getAttribute('data-list'), id: el.getAttribute('data-id') });
+    await rpRefresh();
+  }catch(e){ notify('Error: ' + errText(e)); }
+}
+['rp-holder', 'dr-body'].forEach(id => {
+  const box = document.getElementById(id);
+  box.addEventListener('change', (e)=>{ const el = e.target.closest('[data-rp]'); if(el) rpSave(el); });
+  box.addEventListener('click', (e)=>{
+    const add = e.target.closest('.rp-add'), del = e.target.closest('.rp-del');
+    if(add) rpAction('add', add); else if(del) rpAction('hide', del);
+  });
+});
 document.getElementById('rp-reload').addEventListener('click', loadReport);
 document.getElementById('rp-copy').addEventListener('click', async ()=>{
   const msgEl = document.getElementById('rp-msg');
   if(!lastReport){ msgEl.innerHTML = '<div class="msg err">Nothing to copy yet.</div>'; return; }
-  const text = reportText(lastReport);
+  const text = reportText(filteredReport());
   try{ await navigator.clipboard.writeText(text); }
   catch(e){
     const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
@@ -2775,18 +2830,37 @@ document.getElementById('rp-copy').addEventListener('click', async ()=>{
   msgEl.innerHTML = '<div class="msg ok">Report copied ✓</div>';
 });
 // the button inside the Attendance tab
-document.getElementById('att-today-btn').addEventListener('click', async ()=>{
+async function fillTodayModal(showLoading){
   const body = document.getElementById('dr-body');
-  document.getElementById('dr-sub').textContent = '';
-  body.innerHTML = '<div class="empty">Loading…</div>';
-  document.getElementById('dr-modal').classList.add('open');
+  if(showLoading){ document.getElementById('dr-sub').textContent = ''; body.innerHTML = '<div class="empty">Loading…</div>'; }
   try{
     const data = await runScript('adminGetDailyReport', false);
+    lastTodayReport = data;
     document.getElementById('dr-sub').textContent = data.date + ' · updated ' + data.generatedAt;
     body.innerHTML = reportHtml(data, false).replace(/class="panel dash-section"/g, 'class="dash-section" style="margin-bottom:6px"');
   }catch(e){
     body.innerHTML = '<div class="msg err">' + escapeHtml(errText(e)) + '</div>';
   }
+}
+document.getElementById('att-today-btn').addEventListener('click', ()=>{
+  document.getElementById('dr-modal').classList.add('open');
+  fillTodayModal(true);
+});
+// Attendance: everybody who did not check in today becomes absent (0)
+document.getElementById('att-markabs-btn').addEventListener('click', async ()=>{
+  if(!(await askConfirm("Mark everybody who has not checked in today as ABSENT (0)?\nSomeone who checks in later is still counted present. Two absences in the first 4 days become Drop Out."))) return;
+  const btn = document.getElementById('att-markabs-btn');
+  const msgEl = document.getElementById('att-admin-msg');
+  btn.disabled = true;
+  msgEl.innerHTML = '';
+  try{
+    const res = await runScript('adminMarkAbsentToday', admAttFilter);
+    msgEl.innerHTML = '<div class="msg ok">' + res.marked + ' trainee(s) marked absent' + (res.dropped ? ' · ' + res.dropped + ' became Drop Out' : '') + '</div>';
+    await loadAdminAttendance();
+  }catch(e){
+    msgEl.innerHTML = '<div class="msg err">' + escapeHtml(errText(e)) + '</div>';
+  }
+  btn.disabled = false;
 });
 document.getElementById('dr-close').addEventListener('click', ()=> document.getElementById('dr-modal').classList.remove('open'));
 document.getElementById('dr-modal').addEventListener('click', (e)=>{ if(e.target.id === 'dr-modal') e.currentTarget.classList.remove('open'); });

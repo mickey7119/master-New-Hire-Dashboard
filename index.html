@@ -1107,8 +1107,8 @@ const STAGES = [
   {id:'p3_video', label:'Video Phase Three', phase:'phase3'},
   {id:'p3_qaerrors', label:'Auto QA Errors', phase:'phase3', link:'https://sites.google.com/meti.ai/training-material/home/welcome-to-meti/practicing/auto-qa-errors'},
   {id:'p3_mapless', label:'Mapless', phase:'phase3', link:'https://sites.google.com/meti.ai/training-material/home/queues/current-queue/sc3-full-scene-lidar'},
-  {id:'p3_signals', label:'Signals', phase:'phase3', link:'https://sites.google.com/meti.ai/training-material/home/queues/sc3-full-scene-new-version/vehicle-signals-labeling'},
-  {id:'p3_roadsign', label:'Road Sign', phase:'phase3', link:'https://sites.google.com/meti.ai/training-material/home/queues/sc3-full-scene-new-version/road-sign-labeling'},
+  {id:'p3_signals', label:'Signals', phase:'phase3', link:'https://sites.google.com/meti.ai/training-material/home/queues/sc3-full-scene-2-0-0-versioning/vehicle-signals-labeling'},
+  {id:'p3_roadsign', label:'Road Sign', phase:'phase3', link:'https://sites.google.com/meti.ai/training-material/home/queues/sc3-full-scene-2-0-0-versioning/road-sign-labeling'},
   {id:'p3_nlz', label:'NLZ Labeling', phase:'phase3', extra:true, link:'https://sites.google.com/meti.ai/training-material/home/queues/sc3-full-scene-2-1-versioning/nlz-labeling?authuser=0'},
   {id:'p3_task7362', label:'Task Day 3 (7362)', phase:'phase3', extra:true, link:'https://labeling.robot.car/#/tasks/do/SellIvandar2D/id/1460967362/frame/1'},
   {id:'p3_task7356', label:'Task Day 3 (7356)', phase:'phase3', extra:true, link:'https://labeling.robot.car/#/tasks/do/SellIvandar2D/id/1460967356/frame/1'},
@@ -1141,7 +1141,7 @@ const ADMIN_FNS = ['isAdminUnlocked','lockAdmin','adminSyncAllAttendance',
 // ===== Hosting =====
 // Opened from the Apps Script URL  -> uses google.script.run (nothing to set).
 // Hosted elsewhere (GitHub Pages)  -> paste your Web App URL (ends with /exec) below.
-const API_URL = 'https://script.google.com/macros/s/AKfycbw6pt4HJ8v6Sq0EM66nCr0rSQwi4REEYTvNbV0R_YnHpfvMBn9_9OqMYT2GgoqIc3Hc/exec';
+const API_URL = 'https://script.google.com/macros/s/AKfycbwuwAfhNq1PKMllAyoeHA7R9XZxd9CHyrcfT7yIY8URaRWY14qJBfaBAO2LyWXSh-nobg/exec';
 const HAS_GAS = (typeof google !== 'undefined') && google.script && google.script.run;
 
 function runScript(fnName, ...args){
